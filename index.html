@@ -1,0 +1,842 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keystroke | Typing Speed Test</title>
+
+<style>
+:root {
+  --bg: #111318;
+  --panel: #191c23;
+  --panel2: #20242d;
+  --text: #e8eaf0;
+  --muted: #777f8e;
+  --accent: #e2b714;
+  --good: #a8d66d;
+  --bad: #e36b75;
+  --border: #2a2f3a;
+}
+
+[data-theme="light"] {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --panel2: #eceef2;
+  --text: #20242c;
+  --muted: #8a919d;
+  --accent: #a47d00;
+  --good: #39824c;
+  --bad: #c53c4d;
+  --border: #dfe2e8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  transition: .25s;
+}
+
+button { font: inherit; cursor: pointer; }
+
+.shell {
+  width: min(1040px, calc(100% - 40px));
+  margin: auto;
+}
+
+header {
+  min-height: 80px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.brand span { color: var(--accent); }
+
+.controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.mode-group {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.mode-btn, .theme-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.mode-btn.active {
+  background: var(--panel2);
+  color: var(--accent);
+}
+
+.theme-btn {
+  border: 1px solid var(--border);
+}
+
+main { padding: 65px 0; }
+
+.eyebrow {
+  text-align: center;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 12px;
+}
+
+h1 {
+  text-align: center;
+  font-size: clamp(30px, 5vw, 45px);
+  letter-spacing: -2px;
+  margin: 12px 0;
+}
+
+.subtitle {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 42px 0 22px;
+}
+
+.stat {
+  padding: 17px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.stat-value {
+  font-size: 26px;
+  font-weight: 750;
+  margin-top: 8px;
+}
+
+.stat-value span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.typing-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 28px;
+  transition: border-color .2s;
+}
+
+.typing-card:focus-within {
+  border-color: var(--accent);
+}
+
+.typing-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 22px;
+  font-size: 13px;
+  gap: 10px;
+}
+
+.typing-head span { color: var(--muted); }
+
+#passage {
+  min-height: 150px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(19px, 2.5vw, 24px);
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.char { color: var(--muted); }
+
+.char.correct { color: var(--good); }
+
+.char.incorrect {
+  color: var(--bad);
+  background: rgba(227,107,117,.12);
+}
+
+.char.current {
+  border-left: 2px solid var(--accent);
+  animation: blink 1s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% { border-color: transparent; }
+}
+
+.typing-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.restart {
+  background: var(--accent);
+  color: #17191e;
+  border: 0;
+  padding: 12px 20px;
+  border-radius: 9px;
+  font-weight: 750;
+  transition: .2s;
+}
+
+.restart:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+}
+
+.helper {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 20px;
+}
+
+.helper b { color: var(--text); }
+
+#inputSink {
+  position: fixed;
+  left: -10000px;
+  opacity: 0;
+}
+
+.results-wrap {
+  display: none;
+  margin-top: 25px;
+  animation: appear .35s ease;
+}
+
+.results-wrap.show { display: block; }
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.results {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 28px;
+}
+
+.results h2 { margin-top: 0; }
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.result-item {
+  background: var(--panel2);
+  padding: 15px;
+  border-radius: 9px;
+}
+
+.result-item label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.result-item strong { font-size: 21px; }
+
+.result-actions {
+  text-align: center;
+  margin-top: 25px;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  padding-bottom: 25px;
+}
+
+@media(max-width:650px) {
+  header { padding: 15px 0; }
+  main { padding-top: 45px; }
+  .stats { grid-template-columns: repeat(2,1fr); }
+  .result-grid { grid-template-columns: repeat(2,1fr); }
+  .typing-card { padding: 19px; }
+  .typing-foot { align-items: flex-start; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="shell">
+
+<header>
+  <div class="brand">⌁ <span>keystroke</span></div>
+
+  <div class="controls">
+    <div class="mode-group">
+      <button class="mode-btn" data-time="15">15s</button>
+      <button class="mode-btn active" data-time="30">30s</button>
+      <button class="mode-btn" data-time="60">60s</button>
+    </div>
+
+    <button class="theme-btn" id="themeToggle">☼ Light</button>
+  </div>
+</header>
+
+<main>
+
+<div class="eyebrow">Find your rhythm</div>
+
+<h1>Words at the speed of thought.</h1>
+
+<p class="subtitle">
+  A little practice goes a long way. Ready when you are.
+</p>
+
+<section class="stats">
+
+  <div class="stat">
+    <div class="stat-label">Time left</div>
+    <div class="stat-value" id="timer">30<span>s</span></div>
+  </div>
+
+  <div class="stat">
+    <div class="stat-label">Speed</div>
+    <div class="stat-value" id="wpm">0 <span>WPM</span></div>
+  </div>
+
+  <div class="stat">
+    <div class="stat-label">Accuracy</div>
+    <div class="stat-value" id="accuracy">100<span>%</span></div>
+  </div>
+
+  <div class="stat">
+    <div class="stat-label">Personal best</div>
+    <div class="stat-value" id="best">0 <span>WPM</span></div>
+  </div>
+
+</section>
+
+<section class="typing-card" id="typingCard">
+
+  <div class="typing-head">
+    <strong>Type the passage below</strong>
+    <span id="status">Waiting for your first keystroke</span>
+  </div>
+
+  <div id="passage"></div>
+
+  <textarea
+    id="inputSink"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    aria-label="Typing input"
+  ></textarea>
+
+  <div class="typing-foot">
+    <span>Backspace to correct · Click panel to focus</span>
+    <button class="restart" id="restartBtn">↻ Restart test</button>
+  </div>
+
+</section>
+
+<div class="helper">
+  <b>Tab + Enter</b> restart &nbsp; · &nbsp;
+  <b>Esc</b> restart anytime
+</div>
+
+<section class="results-wrap" id="resultsWrap">
+
+  <div class="results">
+    <h2>✦ Test complete</h2>
+    <p class="subtitle">Nice work. Every session makes a difference.</p>
+
+    <div class="result-grid">
+
+      <div class="result-item">
+        <label>Final speed</label>
+        <strong id="finalWpm">0 WPM</strong>
+      </div>
+
+      <div class="result-item">
+        <label>Accuracy</label>
+        <strong id="finalAccuracy">100%</strong>
+      </div>
+
+      <div class="result-item">
+        <label>Correct / Incorrect</label>
+        <strong id="finalChars">0 / 0</strong>
+      </div>
+
+      <div class="result-item">
+        <label>Time taken</label>
+        <strong id="finalTime">0s</strong>
+      </div>
+
+    </div>
+
+    <div class="result-actions">
+      <button class="restart" id="resultRestart">
+        ↻ Try another test
+      </button>
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+<footer>Made for focus. Built for flow.</footer>
+
+</div>
+
+<script>
+(() => {
+"use strict";
+
+// Common English words
+const words = (
+"the of and to a in is you that it he was for on are with as I his they be at one have this from or had by hot word but what some we can out other were all there when up use your how said an each she which do their time if will way about many then them write would like so these her long make thing see him two has look more day could go come did number sound no most people my over know water than call first who may down side been now find any new work part take get place made live where after back little only round man year came show every good me give our under name very through just form sentence great think say help low line differ turn cause much mean before move right boy old too same tell does set three want air well also play small end put home read hand port large spell add even land here must big high such follow act why ask men change went light kind off need house picture try us again animal point mother world near build self earth father head stand own page should country found answer school grow study still learn plant cover food sun four between state keep eye never last let thought city tree cross farm hard start might story saw far sea draw left late run don't while press close night real life few stop open seem together next white children begin got walk example ease paper group always music those both mark often letter until mile river car feet care second book carry took science eat room friend began idea fish mountain north once base hear horse cut sure watch color face wood main enough plain girl usual young ready above ever red list though feel talk bird soon body dog family direct pose leave song measure door product black short numeral class wind question happen complete ship area half rock order fire south problem piece told knew pass since top whole king space heard best hour better true during hundred five remember step early hold west ground interest reach fast verb sing listen six table travel less morning ten simple several vowel toward war lay against pattern slow center love person money serve appear road map rain rule govern pull cold notice voice unit power town fine certain fly fall lead cry dark machine note wait plan figure star box noun field rest correct able pound done beauty drive stood contain front teach week final gave green oh quick develop ocean warm free minute strong special mind behind clear tail produce fact street inch multiply nothing course stay wheel full force blue object decide surface deep moon island foot system busy test record boat common gold possible plane steady dry wonder laugh thousand ago ran check game shape equate miss brought heat snow tire bring yes distant fill east paint language among grand ball yet wave drop heart am present heavy dance engine position arm wide sail material size vary settle speak weight general ice matter circle pair include divide syllable felt perhaps pick sudden count square reason length represent art subject region energy hunt probable bed brother egg ride cell believe fraction forest sit race window store summer train sleep prove lone leg exercise wall catch mount wish sky board joy winter sat written wild instrument kept glass grass cow job edge sign visit past soft fun bright gas weather month million bear finish happy hope flower clothes strange gone jump baby eight village meet root buy raise solve metal whether push seven paragraph third shall held hair describe cook floor either result burn hill safe cat century consider type law bit coast copy phrase silent tall sand soil roll temperature finger industry value fight lie beat excite natural view sense ear else quite broke case middle kill son lake moment scale loud spring observe child straight consonant nation dictionary milk speed method organ pay age section dress cloud surprise quiet stone tiny climb cool design poor lot experiment bottom key iron single stick flat twenty skin smile crease hole trade melody trip office receive row mouth exact symbol die least trouble shout except wrote seed tone join suggest clean break lady yard rise bad blow oil blood touch grew cent mix team wire cost lost brown wear garden equal sent choose fell fit flow fair bank collect save control decimal gentle woman captain practice separate difficult doctor please protect noon whose locate ring character insect caught period indicate radio spoke atom human history effect electric expect crop modern element hit student corner party supply bone rail imagine provide agree thus capital chair danger fruit rich thick soldier process operate guess necessary sharp wing create neighbor wash bat rather crowd corn compare poem string bell depend meat rub tube famous dollar stream fear sight thin triangle planet hurry chief colony clock mine tie enter major fresh search send yellow allow print dead spot desert suit current lift rose arrive master track parent shore division sheet substance favor connect post spend chord fat glad original share station dad bread charge proper bar offer segment slave duck instant market degree populate chick dear enemy reply drink occur support speech nature range steam motion path liquid log meant quotient teeth shell neck oxygen sugar death pretty skill women season solution magnet silver thank branch match suffix especially fig afraid huge sister steel discuss forward similar guide experience score apple bought led pitch coat mass card band rope slip win dream evening condition feed tool total basic smell valley nor double seat continue block chart hat sell success company subtract event particular deal swim term opposite wife shoe shoulder spread arrange camp invent cotton born determine quart nine truck noise level chance gather shop stretch throw shine property column molecule select wrong gray repeat require broad prepare salt nose plural anger claim continent mill"
+).split(/\s+/);
+
+const passageEl = document.getElementById("passage");
+const sink = document.getElementById("inputSink");
+const timerEl = document.getElementById("timer");
+const wpmEl = document.getElementById("wpm");
+const accuracyEl = document.getElementById("accuracy");
+const bestEl = document.getElementById("best");
+const statusEl = document.getElementById("status");
+const resultsWrap = document.getElementById("resultsWrap");
+
+let duration = 30;
+let passage = "";
+let startedAt = 0;
+let deadline = 0;
+let interval = null;
+let finished = false;
+let totalKeystrokes = 0;
+let errors = 0;
+let tabArmed = false;
+let previousLength = 0;
+
+let best = Number(localStorage.getItem("keystrokeBestWpm") || 0);
+
+function showBest() {
+  bestEl.innerHTML = `${best} <span>WPM</span>`;
+}
+
+// Generate random passage
+function makePassage() {
+  const output = [];
+  let previous = "";
+
+  for (let i = 0; i < 65; i++) {
+    let word;
+
+    do {
+      word = words[Math.floor(Math.random() * words.length)];
+    } while (word === previous);
+
+    output.push(word);
+    previous = word;
+  }
+
+  return output.join(" ") + ".";
+}
+
+// Render character colors and cursor
+function renderPassage() {
+  const typed = sink.value;
+  const fragment = document.createDocumentFragment();
+
+  for (let i = 0; i < passage.length; i++) {
+    const span = document.createElement("span");
+
+    span.className = "char";
+    span.textContent = passage[i];
+
+    if (i < typed.length) {
+      span.classList.add(
+        typed[i] === passage[i] ? "correct" : "incorrect"
+      );
+    } else if (i === typed.length && !finished) {
+      span.classList.add("current");
+    }
+
+    fragment.appendChild(span);
+  }
+
+  passageEl.replaceChildren(fragment);
+}
+
+// Count correct and incorrect currently typed characters
+function getCounts() {
+  let correct = 0;
+  let incorrect = 0;
+
+  for (let i = 0; i < sink.value.length; i++) {
+    if (sink.value[i] === passage[i]) correct++;
+    else incorrect++;
+  }
+
+  return { correct, incorrect };
+}
+
+function elapsedSeconds() {
+  if (!startedAt) return 0;
+
+  return Math.min(
+    duration,
+    Math.max(0, (Date.now() - startedAt) / 1000)
+  );
+}
+
+// Live statistics
+function updateMetrics() {
+  const elapsed = elapsedSeconds();
+  const counts = getCounts();
+
+  const minutes = elapsed / 60;
+
+  const wpm = minutes > 0
+    ? Math.round((counts.correct / 5) / minutes)
+    : 0;
+
+  const accuracy = totalKeystrokes
+    ? Math.round(
+        ((totalKeystrokes - errors) / totalKeystrokes) * 100
+      )
+    : 100;
+
+  const remaining = startedAt
+    ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+    : duration;
+
+  timerEl.innerHTML = `${remaining}<span>s</span>`;
+  wpmEl.innerHTML = `${wpm} <span>WPM</span>`;
+  accuracyEl.innerHTML = `${accuracy}<span>%</span>`;
+
+  return { ...counts, wpm, accuracy, elapsed };
+}
+
+// Start timer only on first typed character
+function startTimer() {
+  if (startedAt || finished) return;
+
+  startedAt = Date.now();
+  deadline = startedAt + duration * 1000;
+
+  statusEl.textContent = "Test in progress";
+
+  interval = setInterval(() => {
+    updateMetrics();
+
+    if (Date.now() >= deadline) {
+      finishTest();
+    }
+  }, 100);
+}
+
+// Finish test
+function finishTest() {
+  if (finished) return;
+
+  finished = true;
+
+  if (interval) clearInterval(interval);
+
+  const stats = updateMetrics();
+  const taken = elapsedSeconds();
+
+  statusEl.textContent = "Test finished";
+
+  sink.disabled = true;
+
+  renderPassage();
+
+  document.getElementById("finalWpm").textContent =
+    `${stats.wpm} WPM`;
+
+  document.getElementById("finalAccuracy").textContent =
+    `${stats.accuracy}%`;
+
+  document.getElementById("finalChars").textContent =
+    `${stats.correct} / ${stats.incorrect}`;
+
+  document.getElementById("finalTime").textContent =
+    `${taken.toFixed(1)}s`;
+
+  // Save personal best
+  if (stats.wpm > best) {
+    best = stats.wpm;
+
+    localStorage.setItem(
+      "keystrokeBestWpm",
+      String(best)
+    );
+
+    showBest();
+  }
+
+  resultsWrap.classList.add("show");
+
+  document.getElementById("resultRestart").focus();
+}
+
+// Reset test
+function resetTest(focus = true) {
+  if (interval) clearInterval(interval);
+
+  interval = null;
+  startedAt = 0;
+  deadline = 0;
+  finished = false;
+
+  totalKeystrokes = 0;
+  errors = 0;
+  previousLength = 0;
+
+  passage = makePassage();
+
+  sink.value = "";
+  sink.disabled = false;
+
+  timerEl.innerHTML = `${duration}<span>s</span>`;
+  wpmEl.innerHTML = `0 <span>WPM</span>`;
+  accuracyEl.innerHTML = `100<span>%</span>`;
+
+  statusEl.textContent = "Waiting for your first keystroke";
+
+  resultsWrap.classList.remove("show");
+
+  renderPassage();
+
+  if (focus) {
+    sink.focus({ preventScroll: true });
+  }
+}
+
+// Typing engine
+sink.addEventListener("input", () => {
+  if (finished) return;
+
+  if (sink.value.length > passage.length) {
+    sink.value = sink.value.slice(0, passage.length);
+  }
+
+  if (!startedAt && sink.value.length) {
+    startTimer();
+  }
+
+  const currentLength = sink.value.length;
+
+  // Track newly entered characters
+  if (currentLength > previousLength) {
+    for (let i = previousLength; i < currentLength; i++) {
+      totalKeystrokes++;
+
+      if (sink.value[i] !== passage[i]) {
+        errors++;
+      }
+    }
+  }
+
+  previousLength = currentLength;
+
+  renderPassage();
+  updateMetrics();
+
+  if (sink.value.length >= passage.length) {
+    finishTest();
+  }
+});
+
+// Keyboard shortcuts and Backspace
+sink.addEventListener("keydown", event => {
+  if (event.key === "Tab") {
+    tabArmed = true;
+    event.preventDefault();
+    return;
+  }
+
+  if (event.key === "Enter" && tabArmed) {
+    event.preventDefault();
+    tabArmed = false;
+    resetTest();
+    return;
+  }
+
+  if (event.key !== "Enter") {
+    tabArmed = false;
+  }
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    resetTest();
+  }
+});
+
+// Backspace: allow corrections while retaining historical
+// keystroke and error counts for accuracy.
+sink.addEventListener("keydown", event => {
+  if (event.key === "Backspace") {
+    setTimeout(() => {
+      previousLength = sink.value.length;
+      renderPassage();
+      updateMetrics();
+    }, 0);
+  }
+});
+
+// Focus typing area when panel is clicked
+document.getElementById("typingCard").addEventListener(
+  "click",
+  event => {
+    if (!event.target.closest("button")) {
+      sink.focus({ preventScroll: true });
+    }
+  }
+);
+
+// Restart buttons
+document.getElementById("restartBtn").addEventListener(
+  "click",
+  () => resetTest()
+);
+
+document.getElementById("resultRestart").addEventListener(
+  "click",
+  () => resetTest()
+);
+
+// Time selection
+document.querySelectorAll("[data-time]").forEach(button => {
+  button.addEventListener("click", () => {
+    duration = Number(button.dataset.time);
+
+    document.querySelectorAll("[data-time]").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+
+    resetTest();
+  });
+});
+
+// Theme toggle
+const themeToggle = document.getElementById("themeToggle");
+
+themeToggle.addEventListener("click", () => {
+  const light =
+    document.documentElement.dataset.theme !== "light";
+
+  document.documentElement.dataset.theme =
+    light ? "light" : "dark";
+
+  themeToggle.textContent =
+    light ? "☾ Dark" : "☼ Light";
+});
+
+// Global shortcuts
+document.addEventListener("keydown", event => {
+  if (
+    event.key === "Escape" &&
+    document.activeElement !== sink
+  ) {
+    event.preventDefault();
+    resetTest();
+    return;
+  }
+
+  if (
+    event.key === "Tab" &&
+    document.activeElement !== sink
+  ) {
+    tabArmed = true;
+    return;
+  }
+
+  if (event.key === "Enter" && tabArmed) {
+    event.preventDefault();
+    tabArmed = false;
+    resetTest();
+    return;
+  }
+
+  if (event.key !== "Tab") {
+    tabArmed = false;
+  }
+
+  // Allow immediate typing without clicking the input
+  if (
+    document.activeElement === document.body &&
+    event.key.length === 1 &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey
+  ) {
+    sink.focus();
+  }
+});
+
+// Initialize
+showBest();
+resetTest();
+
+})();
+</script>
+
+</body>
+</html>
